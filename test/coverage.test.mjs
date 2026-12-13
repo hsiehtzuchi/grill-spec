@@ -130,3 +130,16 @@ test('一般文字的待補件與換行不讓有效的需求跟驗收消失',()=
   assert.deepEqual(missing(inspectSpec({draft:'整理待補件名單',lines})),[]);
   assert.ok(inspectSpec({draft:'建立名單',lines:['🔵 T1 先用正則擷取再雜湊去重']}).warnings.length);
 });
+test('雙向衝突（保留不改 vs 重寫、唯讀 vs 寫檔、離線 vs 外部 API）與既有不變量提示',()=>{
+  const lines=['🔵 T1 調整歡迎信流程','🔵 A1 送出後顯示結果'];
+  const c1=inspectSpec({draft:'保留歡迎信原樣不改，同時把歡迎信重寫成一半長度',lines});
+  assert.ok(missing(c1).includes('conflict'));
+  const c2=inspectSpec({draft:'限離線運行，但即時呼叫外部 API 拉資料',lines});
+  assert.ok(missing(c2).includes('conflict'));
+  const benign=inspectSpec({draft:'寫入檔案紀錄執行時間',lines});
+  assert.ok(!benign.checks.some(c=>c.id==='conflict'));
+  const bf=inspectSpec({draft:'Add --lang en without breaking existing CLI behavior (in English)',lines:['🔵 T1 Add flag','🔵 A1 --lang en returns English text']});
+  assert.ok(missing(bf).includes('invariants'));
+  const bfOk=inspectSpec({draft:'Add --lang en without breaking existing CLI behavior (in English)',lines:['🔵 T1 Add flag while keeping existing tests and default output unchanged','🔵 A1 --lang en returns English text']});
+  assert.ok(!missing(bfOk).includes('invariants'));
+});

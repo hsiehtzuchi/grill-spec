@@ -40,6 +40,8 @@ for (const [src, dst] of syncPairs) {
 
 const allowedFiles = [
   'SKILL.md',
+  'references/examples.md',
+  'references/gotchas.md',
   'references/workflow.md',
   'scripts/workflow.mjs',
 ]

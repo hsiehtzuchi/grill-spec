@@ -5,7 +5,7 @@ function parseDecision(raw){
   const [,id,parents,body]=parts[0].match(/^(?:(Q\d+)\s*(?:<-\s*(Q\d+(?:\s*[,、]\s*Q\d+)*))?[.:：、]?\s*)?(.+)$/iu)??[];
   const option=rx=>parts.slice(1).find(x=>rx.test(x))?.replace(rx,'').trim()??'';
   return {id:id?.toUpperCase(),parents:parents?.toUpperCase().match(/Q\d+/g)??[],
-    body:body??text,raw,recommend:option(/^建議(?:答案|選擇)?[：:\s]*/u),alternative:option(/^替代(?:方案)?[：:\s]*/u),answer:''};
+    body:body??text,raw,recommend:option(/^(?:建議(?:答案|選擇)?|Recommend(?:ed|ation)?)[：:\s]*/iu),alternative:option(/^(?:替代(?:方案)?|Alt(?:ernative)?)[：:\s]*/iu),answer:''};
 }
 const decisionKey=body=>body.replace(/[?？。]+$/u,'').replace(/\s+/gu,'').toLowerCase();
 export function decisionsFor(prior,lines,{reopening=false}={}){

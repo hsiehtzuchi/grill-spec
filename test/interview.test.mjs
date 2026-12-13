@@ -111,3 +111,9 @@ test('先列後續題再重用父題編號，不把舊父題答案當成新分�
   assert.equal(result.ready[0].id,'Q4');
   assert.equal(result.blocked[0].raw,'🟠 Q3 <- Q4 用信件嗎？');
 });
+test('英文 Recommend 與 Alternative 欄位正確解析',()=>{
+  const board=decisionsFor([],['🟠 Q1 Keep the welcome template? | Recommend: Keep unchanged | Alternative: Shorten by half']);
+  assert.equal(board.ready[0].id,'Q1');
+  assert.equal(board.ready[0].recommend,'Keep unchanged');
+  assert.equal(board.ready[0].alternative,'Shorten by half');
+});

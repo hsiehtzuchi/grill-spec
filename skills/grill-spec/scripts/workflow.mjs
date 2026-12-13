@@ -6,9 +6,9 @@ import { createHash, randomUUID } from 'node:crypto'
 
 const artifacts = ['data-model', 'contracts', 'quickstart']
 const stages = ['constitution', 'spec', 'clarify', 'research', 'plan', ...artifacts, 'tasks', 'checklist', 'evidence']
-const reads = ['show', 'analyze', 'verify', 'export']
-const help = `node tools/workflow.mjs <階段> <項目代號> [--replace]
-寫入階段從標準輸入讀取 JSON，詳見 docs/workflow.md
+const reads = ['show', 'analyze', 'verify', 'export', 'handoff']
+const help = `node tools/workflow.mjs <stage> <item-id> [--replace] [--lang en|zh]
+Write stages read JSON from stdin (see references/workflow.md)
 ${stages.join(' ')}
 ${reads.join(' ')}`
 const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex')
@@ -29,8 +29,8 @@ const records = {
   contracts: row('A', { ...linked, interface: nonempty, input: nonempty, output: nonempty, errors: nonempty }),
   quickstart: row('Q', { ...linked, setup: nonempty, action: nonempty, expected: nonempty }),
   tasks: row('T', { ...linked, step: nonempty, depends: ids, work: nonempty }),
-  checklist: row('C', { ...linked, check: nonempty }),
-  evidence: { requirement: nonempty, task: nonempty, check: nonempty, result: oneOf('pass', 'fail', 'blocked'), observation: nonempty, source: nonempty }
+  checklist: row('C', { ...linked, check: nonempty, verify_cmd: v => v === undefined || nonempty(v) }),
+  evidence: { requirement: nonempty, task: nonempty, check: nonempty, result: oneOf('pass', 'fail', 'blocked'), observation: nonempty, source: nonempty, command: v => v === undefined || nonempty(v), kind: v => v === undefined || oneOf('automated', 'manual')(v) }
 }
 
 function validate(stage, value) {
@@ -44,7 +44,7 @@ function validate(stage, value) {
     for (const v of entries) shape(v, records[name])
   }
   if (stage === 'spec') {
-    shape(value, { goal: nonempty, scope: nonempty, exclude: nonempty, deliverable: nonempty, research: oneOf(true, false), requirements: list })
+    shape(value, { goal: nonempty, scope: nonempty, exclude: nonempty, deliverable: nonempty, research: oneOf(true, false), invariants: a => a === undefined || ids(a), requirements: list })
     rows('requirements', value.requirements)
   } else if (stage === 'plan') {
     shape(value, { approach: nonempty, risks: nonempty, artifacts: a => ids(a) && a.every(oneOf(...artifacts)), steps: list })
@@ -269,28 +269,35 @@ function prepare(docs, stage, data, replace) {
   return { data: [...facts.values()], basis }
 }
 
-const labels = {
+const labelsZh = {
   constitution: '專案原則', spec: '需求規格', clarify: '決策與釐清', research: '研究', plan: '技術計畫',
   'data-model': '資料模型', contracts: '介面契約', quickstart: '快速驗證', tasks: '任務', checklist: '檢查清單',
   evidence: '驗收證據', rule: '原則', goal: '目標', scope: '範圍', exclude: '不做事項', deliverable: '交付物',
-  requirements: '需求', priority: '優先順序', need: '需求內容', source: '來源', acceptance: '驗收', exception: '例外',
-  question: '問題', status: '狀態', answer: '決定', finding: '發現', approach: '技術方案', risks: '風險',
-  artifacts: '配套文件', steps: '步驟', method: '做法', principles: '適用原則', findings: '引用研究',
-  entity: '資料項目', fields: '欄位', constraints: '限制', interface: '介面', input: '輸入', output: '輸出',
-  errors: '錯誤', setup: '準備', action: '操作', expected: '預期', step: '步驟', depends: '相依項目', work: '工作',
-  check: '檢查', requirement: '需求', task: '任務', result: '結果', observation: '觀察'
+  invariants: '不變量', requirements: '需求', priority: '優先順序', need: '需求內容', source: '來源',
+  acceptance: '驗收', exception: '例外', question: '問題', status: '狀態', answer: '決定', finding: '發現',
+  approach: '技術方案', risks: '風險', artifacts: '配套文件', steps: '步驟', method: '做法', principles: '適用原則',
+  findings: '引用研究', entity: '資料項目', fields: '欄位', constraints: '限制', interface: '介面', input: '輸入',
+  output: '輸出', errors: '錯誤', setup: '準備', action: '操作', expected: '預期', step: '步驟', depends: '相依項目',
+  work: '工作', check: '檢查', verify_cmd: '驗證指令', requirement: '需求', task: '任務', result: '結果',
+  observation: '觀察', command: '執行指令', kind: '驗證類型'
 }
-const states = { open: '🟠 待確認', unknown: '待查', proposed: '🔵 預填可改', confirmed: '🟢 已確認', rule: '⚪ 專案規定', pass: '通過', fail: '未通過', blocked: '受阻' }
+const enOverrides = { constitution: 'Principles', spec: 'Spec', clarify: 'Decisions', exclude: 'Non-goals', exception: 'Edge case', answer: 'Decision' }
+const lbl = (lang, k) => lang === 'en' ? (enOverrides[k] ?? k.replace(/[-_]/g, ' ').replace(/^\w/, c => c.toUpperCase())) : labelsZh[k]
+const states = {
+  zh: { open: '🟠 待確認', unknown: '待查', proposed: '🔵 預填可改', confirmed: '🟢 已確認', rule: '⚪ 專案規定', pass: '通過', fail: '未通過', blocked: '受阻', automated: '自動', manual: '人工' },
+  en: { open: '🟠 Open', unknown: 'TBD', proposed: '🔵 Prefill', confirmed: '🟢 Confirmed', rule: '⚪ Rule', pass: 'Pass', fail: 'Fail', blocked: 'Blocked', automated: 'Auto', manual: 'Manual' }
+}
 const escape = s => String(s).replace(/[\\`*_{}[\]()<>#!|~&]/g, '\\$&').replace(/[\r\n]+/g, ' ')
-function markdown(item, stage, data) {
-  const lines = ['# ' + labels[stage] + ' · ' + item, '']
-  function fields(v) {
-    for (let [k, value] of Object.entries(v)) {
-      if (k === 'id') continue
-      if (k === 'status' || k === 'result') value = states[value]
-      if (list(value)) value = value.join('、') || '無'
-      if (typeof value === 'boolean') value = value ? '開啟' : '關閉'
-      lines.push('- **' + labels[k] + '**　' + escape(value || (value === 0 ? '0' : '待補')))
+function markdown(item, stage, data, lang = 'zh') {
+  const S = states[lang], en = lang === 'en', sep = en ? ', ' : '、'
+  const lines = ['# ' + lbl(lang, stage) + ' · ' + item, '']
+  const fields = v => {
+    for (let [k, val] of Object.entries(v)) {
+      if (k === 'id' || val === undefined) continue
+      if (k === 'status' || k === 'result' || k === 'kind') val = S[val]
+      if (list(val)) val = val.join(sep) || (en ? 'None' : '無')
+      if (typeof val === 'boolean') val = en ? (val ? 'ON' : 'OFF') : (val ? '開啟' : '關閉')
+      lines.push('- **' + lbl(lang, k) + '** ' + escape(val || (val === 0 ? '0' : (en ? 'TBD' : '待補'))))
     }
   }
   const { requirements, steps, ...meta } = list(data) ? {} : data
@@ -299,15 +306,34 @@ function markdown(item, stage, data) {
     lines.push('', '## ' + escape(x.id ?? key(x)), '')
     fields(x)
   }
-  if (stage === 'clarify' && !data.length) lines.push('目前無需釐清。')
+  if (stage === 'clarify' && !data.length) lines.push(en ? 'None.' : '目前無需釐清。')
   return lines.join('\n') + '\n'
 }
 
-function run([stage, item, flag, ...extra]) {
+function handoff(item, docs, lang = 'zh') {
+  const d = entries(docs), r = analyze(docs, true), en = lang === 'en', S = states[lang]
+  const out = ['# ' + (en ? 'Grill Spec Handoff' : 'Grill Spec 交接包') + ' · ' + item, '']
+  if (d.spec) {
+    for (const k of ['goal', 'scope', 'exclude', 'deliverable']) out.push(`- **${lbl(lang, k)}**: ${escape(d.spec[k])}`)
+    if (d.spec.invariants?.length) out.push('', '## ' + lbl(lang, 'invariants'), ...d.spec.invariants.map(x => '- ' + escape(x)))
+  }
+  if (d.clarify?.length) out.push('', '## ' + lbl(lang, 'clarify'), ...d.clarify.map(q => `- ${q.id} [${S[q.status]}] ${escape(q.question)} -> ${escape(q.answer || (en ? 'TBD' : '待定'))}`))
+  if (d.tasks?.length) out.push('', '## ' + lbl(lang, 'tasks'), ...d.tasks.map(t => `- ${t.id} (${t.requirements.join(',')}): ${escape(t.work)}`))
+  if (d.checklist?.length) out.push('', '## ' + lbl(lang, 'checklist'), ...d.checklist.map(c => `- ${c.id} (${c.requirements.join(',')}): ${escape(c.check)}${c.verify_cmd ? ' | cmd: `' + c.verify_cmd.replace(/`/g, '') + '`' : ''}`))
+  out.push('', '## ' + (en ? 'Status' : '驗收狀態'), r.ok ? (en ? '- Verified.' : '- 逐項證據齊全。') : r.issues.map(i => '- ' + escape(i)).join('\n'))
+  return out.join('\n') + '\n'
+}
+
+function run([stage, item, ...rest]) {
   if (!stage || stage === '--help') return help
   const write = stages.includes(stage)
-  if ((!write && !reads.includes(stage)) || !item || !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(item) ||
-      extra.length || (flag !== undefined && (!write || flag !== '--replace'))) fail(help)
+  let replace = false, lang = 'zh'
+  for (let i = 0; i < rest.length; i++) {
+    if (rest[i] === '--replace' && write && !replace) replace = true
+    else if (rest[i] === '--lang' && ['export', 'handoff'].includes(stage) && ['en', 'zh'].includes(rest[i + 1])) lang = rest[++i]
+    else fail(help)
+  }
+  if ((!write && !reads.includes(stage)) || !item || !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(item)) fail(help)
   const root = fs.realpathSync('.')
   const data = write ? JSON.parse(fs.readFileSync(0, 'utf8')) : null
   if (write) validate(stage, data)
@@ -325,13 +351,16 @@ function run([stage, item, flag, ...extra]) {
     const docs = load(dir, item)
     const d = entries(docs)
     if (stage === 'show') return d
+    if (stage === 'handoff') return handoff(item, docs, lang)
     if (stage === 'export') {
       const output = fs.mkdtempSync(path.join(dir, 'export-'))
       for (const name of active(d)) if (d[name]) {
-        fs.writeFileSync(path.join(output, name + '.md'), markdown(item, name, d[name]), { flag: 'wx', mode: 0o600 })
+        fs.writeFileSync(path.join(output, name + '.md'), markdown(item, name, d[name], lang), { flag: 'wx', mode: 0o600 })
       }
       const report = analyze(docs, true)
-      fs.writeFileSync(path.join(output, 'verify.md'), '# 驗收分析\n\n' + (report.ok ? '逐項證據齊全' : report.issues.map(i => '- ' + escape(i)).join('\n')) + '\n', { flag: 'wx', mode: 0o600 })
+      const heading = lang === 'en' ? '# Verification Analysis\n\n' : '# 驗收分析\n\n'
+      const okMsg = lang === 'en' ? 'All verification evidence passed' : '逐項證據齊全'
+      fs.writeFileSync(path.join(output, 'verify.md'), heading + (report.ok ? okMsg : report.issues.map(i => '- ' + escape(i)).join('\n')) + '\n', { flag: 'wx', mode: 0o600 })
       return { output, ...report }
     }
     if (!write) {
@@ -339,7 +368,7 @@ function run([stage, item, flag, ...extra]) {
       if (!report.ok) process.exitCode = 1
       return report
     }
-    const doc = prepare(docs, stage, data, flag === '--replace')
+    const doc = prepare(docs, stage, data, replace)
     save(dir, item, stage, doc, !!docs[stage])
     return { item, stage, saved: true }
   } finally {

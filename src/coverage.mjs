@@ -112,10 +112,17 @@ export function inspectSpec({draft,previous='',limits='',lines=[],resolved=[]}) 
   const threshold=applies(/上限|下限|臨界|門檻|不超過|至少\s*\d|最多\s*\d|threshold|at most|at least|maximum|minimum/i);
   const role=applies(/角色|權限|訪客|管理員|使用者|一般會員|\b(?:users?|admin|guest|permissions?|roles?)\b/i);
   const dependent=applies(/相依|依賴|依據.{0,8}(?:資料|附件)|上游|同步資料|資料來源|外部資料|附件|來源檔|depends? on|attachment|upstream|data source/i);
+  const brownfield=applies(/不破壞(?:既有|現有)|保留既有|既有(?:介面|行為|契約)|舊版相容|向下相容|without breaking|backward compatib|preserve existing|invariants?/i);
   const loop=precedenceLoop(source)?.join(' → ');
   const conflict=!!loop||applies(/互斥|矛盾|限制.{0,4}衝突|衝突.{0,4}限制|conflicting requirements|contradictory/i) ||
     (applies(/(?:每列|每筆|所有列|全部列).{0,6}(?:保留|不刪)|保留.{0,5}(?:每列|所有列)|keep (?:all|every) rows?/i) &&
-     applies(/合併重複|重複.{0,8}合成|移除重複|刪除重複|remove duplicates|deduplicate/i));
+     applies(/合併重複|重複.{0,8}合成|移除重複|刪除重複|remove duplicates|deduplicate/i)) ||
+    (applies(/(?:保留|維持).{0,10}(?:不改|原樣|不變)|keep.{0,24}unchanged/i) &&
+     applies(/重寫|改寫|縮短|rewrite|shorten/i)) ||
+    (applies(/只讀|唯讀|不改檔|不寫入|read-?only/i) &&
+     applies(/寫入檔案|修改檔案|直接覆寫|write to (?:the )?files?|modify (?:the )?files?/i)) ||
+    (applies(/完全離線|限離線|不連網|offline only|no network/i) &&
+     applies(/呼叫外部\s*API|連網取得|call external API|fetch from (?:the )?internet/i));
   const observed=/交付|表達|滿足|可見|若以|驗收例|預期|恰好|合格|應能|須有|應有|應得|應顯示|應列|→|=>|->|顯示|看到|看見|得到|應為|等於|相同|一致|不變|出現|能(?:夠)?(?:說|找|辨|列|做|讀|查|指出|回答|確認|完成|分辨)|可(?:說出|讀取|查到|找出|回答|見|辨識|指出)|應有|共計|應得|合計|只剩|保留|輸出|傳回|收到|可見|會有|\b(?:shows?|returns?|sees?|yields?|equals?|remains?|outputs?|can identify|can find)\b/i;
   const accepted=blue.filter(r=>r.kind!=='E' && r.kind!=='T' && observed.test(r.body) &&
     (r.kind==='A'||/驗收|例如|範例|輸入|當|後|時|若|讀者|→|->|=>|\b(?:when|given|example|then|reader|after)\b/i.test(r.body)));
@@ -138,6 +145,8 @@ export function inspectSpec({draft,previous='',limits='',lines=[],resolved=[]}) 
         '誰可以做哪些操作，哪些操作受限？','Who can perform each action and which actions are restricted?');
       if(data)check('fields','資料欄位',has(/欄位|欄名|[A-Z]欄|表頭|欄目|欄為|欄包含|欄分別|欄有|\b(?:fields?|columns?|headers?)\b/i),'T',
         '來源有哪些必要欄位，結果要列出哪些欄位？','Which input fields are required and which fields appear in the result?');
+      if(brownfield)check('invariants','既有不變量',has(/不變量|既有(?:介面|行為|測試|格式|契約)|舊版相容|向下相容|不破壞|原樣保留|unchanged|invariants?|backward compatib|existing (?:tests?|behavior|api|format|interface)/i),'T',
+        '哪些既有介面、資料格式或測試不可破壞？','Which existing interfaces, formats, or tests must remain unchanged?');
     }
   }
   if(!narrow && !exceptionOnly){

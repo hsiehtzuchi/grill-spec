@@ -1,6 +1,6 @@
-# Grill Spec (`v1.0.0`)
+# Grill Spec (`v1.1.0`)
 
-Turn vague or half-written requests into standalone, testable task specs before your coding agent writes a single line of code — with concrete acceptance and edge-case examples (`T` / `A` / `E`), dependency-aware **Grill Me** decision interviews, an optional **pre-plan research** gate, and a zero-dependency offline verification ledger.
+Turn vague or half-written requests into compact, testable task specs before your coding agent writes a single line of code — with concrete acceptance and edge-case examples (`T` / `A` / `E`), **brownfield invariants**, **anti-drift bidirectional spec sync**, dependency-aware **Grill Me** decision interviews, **executable verification**, and a zero-dependency offline handoff & verification ledger.
 
 Works out of the box as a **Claude Code Plugin** or a **standalone `SKILL.md` skill** (Claude Code, Codex, Antigravity, Cursor, Agensi), and also includes an optional **macOS T3 Code Nightly one-click frontend** (Traditional Chinese UI).
 
@@ -8,11 +8,12 @@ Works out of the box as a **Claude Code Plugin** or a **standalone `SKILL.md` sk
 
 ## Why Grill Spec?
 
-- **Triages everyday prompts automatically**: Answers plain Q&A directly, keeps single-file reversible edits lightweight (brief goal + checks), and reserves full spec rebuilding for ambiguous or cross-file work.
-- **Separates what from how**: Locks down tasks (`T`), concrete normal acceptance examples (`A`), boundary/failure cases (`E`), constraints, and non-goals without prematurely dictating implementation architecture.
+- **Fast and token-lean by design**: `skills/grill-spec/SKILL.md` stays compact (~86 lines) with explicit negative triggers (skips plain Q&A and tiny lookups) and progressive disclosure (`references/gotchas.md`, `references/examples.md`, `references/workflow.md` load only on demand).
+- **Brownfield invariants & blast radius**: Protects existing contracts, schemas, and tests from accidental over-refactoring before planning starts.
+- **Anti-drift bidirectional spec sync**: If an implementation constraint invalidates the spec mid-flight, stops to update the numbered spec first (cascading `stale` checks) instead of shipping silent workarounds.
 - **Dependency-aware Grill Me**: Verifies checkable workspace facts first, asks only unlocked decisions per round with plain-language recommendations, and reopens only downstream branches if an upstream choice changes.
-- **Explicit safety boundaries**: Prefills (`🔵`), examples, quoted snippets, test cases, and spec consensus never count as authorization to execute, push, send, publish, or spend.
-- **Zero-dependency offline verification ledger**: Includes [`skills/grill-spec/scripts/workflow.mjs`](skills/grill-spec/scripts/workflow.mjs) (17.7 KB, Node.js built-ins only) to link principles, requirements, decisions, research findings, plans, tasks, checklists, and evidence — catching duplicates, orphans, conflicts, dependency cycles, and stale evidence offline.
+- **Executable verification & anti-context-rot handoffs**: Distinguishes automated command checks from manual checks and bundles [`skills/grill-spec/scripts/workflow.mjs`](skills/grill-spec/scripts/workflow.mjs) (under 20 KB, Node.js built-ins only) with `--lang en|zh` export and one-command `handoff` compaction packets.
+- **Golden skill evals**: Includes [`evals/skill-evals.json`](evals/skill-evals.json) covering 7 benchmark categories (positive triggers, near-miss negative triggers, missing essentials, conflicts, brownfield invariants, mid-flight spec drift, and test-case injection guards).
 
 ---
 
@@ -39,11 +40,11 @@ done
 ### 3. Build Standalone ZIP & Run Release Checks (Agensi / Manual Distribution)
 
 ```sh
-node tools/pack-skill.mjs        # Builds dist/grill-spec-v1.0.0.zip
-node tools/validate-release.mjs  # Validates manifest, SKILL.md, ZIP, security rules, and offline CLI
+node tools/pack-skill.mjs        # Builds dist/grill-spec-v1.1.0.zip
+node tools/validate-release.mjs  # Validates manifest, SKILL.md budget, ZIP, security rules, and offline CLI
 ```
 
-See [`skills/grill-spec/SKILL.md`](skills/grill-spec/SKILL.md) for the full skill specification, [`skills/grill-spec/references/workflow.md`](skills/grill-spec/references/workflow.md) for the offline verification CLI, and [`docs/agensi-listing.md`](docs/agensi-listing.md) for marketplace listing copy.
+See [`skills/grill-spec/SKILL.md`](skills/grill-spec/SKILL.md) for the compact skill spec, [`skills/grill-spec/references/gotchas.md`](skills/grill-spec/references/gotchas.md) and [`skills/grill-spec/references/examples.md`](skills/grill-spec/references/examples.md) for progressive-disclosure references, [`skills/grill-spec/references/workflow.md`](skills/grill-spec/references/workflow.md) for the offline CLI, [`evals/skill-evals.json`](evals/skill-evals.json) for skill evals, and [`docs/agensi-listing.md`](docs/agensi-listing.md) for marketplace listing copy.
 
 ---
 

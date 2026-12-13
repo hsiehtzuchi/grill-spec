@@ -13,6 +13,8 @@ function copyFixture(dest) {
     '.claude-plugin/plugin.json',
     '.claude-plugin/marketplace.json',
     'skills/grill-spec/SKILL.md',
+    'skills/grill-spec/references/examples.md',
+    'skills/grill-spec/references/gotchas.md',
     'skills/grill-spec/references/workflow.md',
     'skills/grill-spec/scripts/workflow.mjs',
     'rules/grill-spec/SKILL.md',
@@ -64,10 +66,7 @@ test('validateRelease blocks when Agensi listing contains external URL or unveri
     copyFixture(tmp)
     const lPath = path.join(tmp, 'docs/agensi-listing.md')
     const md = fs.readFileSync(lPath, 'utf8').replace(
-      'Free ($0)',
-      'Free ($0)'
-    ).replace(
-      'Grill Spec fixes the gap',
+      'Grill Spec solves all three',
       'Grill Spec automatically publishes specs and lives at https://github.com/hsiehtzuchi/grill-spec'
     )
     fs.writeFileSync(lPath, md)
@@ -76,6 +75,33 @@ test('validateRelease blocks when Agensi listing contains external URL or unveri
     const report = validateRelease(tmp)
     assert.equal(report.status, 'blocked')
     assert.equal(report.results.find(r => r.id === 'A2').status, 'fail')
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('validateRelease blocks when an orphaned reference file is not linked from SKILL.md (E6)', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'grill-spec-e6-orphan-'))
+  try {
+    copyFixture(tmp)
+    fs.writeFileSync(path.join(tmp, 'skills/grill-spec/references/unreferenced.md'), '# Orphan\n')
+    const report = validateRelease(tmp)
+    assert.equal(report.status, 'blocked')
+    assert.equal(report.results.find(r => r.id === 'S2').status, 'fail')
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('validateRelease blocks when SKILL.md exceeds compact token/line budget', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'grill-spec-budget-'))
+  try {
+    copyFixture(tmp)
+    const sPath = path.join(tmp, 'skills/grill-spec/SKILL.md')
+    fs.appendFileSync(sPath, '\n' + 'extra line\n'.repeat(100))
+    const report = validateRelease(tmp)
+    assert.equal(report.status, 'blocked')
+    assert.equal(report.results.find(r => r.id === 'S1').status, 'fail')
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true })
   }

@@ -1,15 +1,15 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "grill-spec-marketplace",
-  "description": "Official distribution catalog for the Grill Spec plugin: testable task specs, dependency-aware Grill Me interviews, pre-plan research gates, and offline verification tracking.",
+  "description": "Official distribution catalog for Grill Spec: compact testable task specs, brownfield invariants, dependency-aware Grill Me interviews, anti-drift spec sync, executable verification, and offline handoff tracking.",
   "owner": {
     "name": "hsiehtzuchi"
   },
   "plugins": [
     {
       "name": "grill-spec",
-      "version": "1.0.0",
-      "description": "Rebuilds vague requests into testable task specs with acceptance and edge-case examples, runs dependency-aware Grill Me decision interviews, honors an optional pre-plan research gate, and tracks verification offline.",
+      "version": "1.1.0",
+      "description": "Rebuilds vague requests into compact, testable task specs with brownfield invariants, dependency-aware Grill Me interviews, anti-drift spec sync, executable verification, and a zero-dependency offline handoff/ledger CLI.",
       "author": {
         "name": "hsiehtzuchi"
       },

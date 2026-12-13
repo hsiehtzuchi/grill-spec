@@ -126,20 +126,31 @@ export function validateRelease(rootDir) {
       if (!f.version || (plugin && f.version !== plugin.version)) {
         issues.push(`version mismatch skill=${f.version} plugin=${plugin?.version}`)
       }
-      add('S1', 'Shared Skill', 'SKILL.md valid YAML frontmatter & limits', issues.length ? 'fail' : 'pass',
-        issues.length ? issues.join('; ') : `name=${f.name}, version=${f.version}, desc=${f.description.length}/1024 chars, summary=${(f.summary || '').length}/300 chars`)
+      if (!/do\s+not\s+use\b/i.test(f.description || '')) {
+        issues.push('description missing explicit negative trigger ("Do not use ...")')
+      }
+      const skillLines = rawSkill.split('\n').length
+      const skillBytes = Buffer.byteLength(rawSkill, 'utf8')
+      if (skillLines > 120 || skillBytes > 7000) {
+        issues.push(`SKILL.md exceeds compact budget (${skillLines} lines, ${skillBytes} bytes; max 120 lines / 7000 bytes)`)
+      }
+      add('S1', 'Shared Skill', 'SKILL.md valid YAML frontmatter, negative trigger & compact token budget', issues.length ? 'fail' : 'pass',
+        issues.length ? issues.join('; ') : `name=${f.name}, version=${f.version}, desc=${f.description.length}/1024 chars, compact=${skillLines} lines/${skillBytes} bytes`)
 
       const badRefs = []
       if (rawSkill.includes('<repo>')) badRefs.push('contains <repo> placeholder')
       if (/\/Users\/|\/Volumes\//.test(rawSkill)) badRefs.push('contains local absolute user/volume path')
-      if (!fs.existsSync(path.join(rootDir, 'skills', 'grill-spec', 'references', 'workflow.md'))) {
-        badRefs.push('missing references/workflow.md')
+      const refsDir = path.join(rootDir, 'skills', 'grill-spec', 'references')
+      const refFiles = fs.existsSync(refsDir) ? fs.readdirSync(refsDir).filter(x => x.endsWith('.md')).sort() : []
+      if (!refFiles.includes('workflow.md')) badRefs.push('missing references/workflow.md')
+      for (const rf of refFiles) {
+        if (!rawSkill.includes(`references/${rf}`)) badRefs.push(`orphaned reference not linked in SKILL.md: references/${rf}`)
       }
       if (!fs.existsSync(path.join(rootDir, 'skills', 'grill-spec', 'scripts', 'workflow.mjs'))) {
         badRefs.push('missing scripts/workflow.mjs')
       }
-      add('S2', 'Shared Skill', 'Self-contained references (no <repo> or broken local paths)', badRefs.length ? 'fail' : 'pass',
-        badRefs.length ? badRefs.join('; ') : 'references/workflow.md & scripts/workflow.mjs present, 0 broken placeholders')
+      add('S2', 'Shared Skill', 'Self-contained references (no <repo>, no broken paths, 0 orphaned references)', badRefs.length ? 'fail' : 'pass',
+        badRefs.length ? badRefs.join('; ') : `${refFiles.length} linked reference files (${refFiles.join(', ')}) + scripts/workflow.mjs, 0 orphans`)
     }
   } catch (err) {
     add('S1', 'Shared Skill', 'SKILL.md valid YAML frontmatter & limits', 'fail', err.message)
@@ -258,8 +269,8 @@ with zipfile.ZipFile(sys.argv[1], "r") as zf:
       const unpackedScript = path.join(tmpDir, 'grill-spec', 'scripts', 'workflow.mjs')
       const projDir = path.join(tmpDir, 'sandbox-project')
       fs.mkdirSync(projDir, { recursive: true })
-      const runStage = (stage, payload) => {
-        execFileSync(process.execPath, [unpackedScript, stage, 'release-smoke'], {
+      const runStage = (stage, payload, extra = []) => {
+        return execFileSync(process.execPath, [unpackedScript, stage, 'release-smoke', ...extra], {
           cwd: projDir,
           input: payload ? JSON.stringify(payload) : undefined,
           encoding: 'utf8',
@@ -273,19 +284,24 @@ with zipfile.ZipFile(sys.argv[1], "r") as zf:
         exclude: 'No network',
         deliverable: 'Verified ledger',
         research: true,
+        invariants: ['Preserve existing JSON format'],
         requirements: [{ id: 'R1', priority: 1, need: 'Run offline verify', source: 'smoke', acceptance: 'verify exits 0', exception: 'missing evidence fails' }],
       })
       runStage('clarify', [{ id: 'D1', requirements: ['R1'], depends: [], question: 'Offline only?', answer: 'Yes', status: 'confirmed', source: 'smoke' }])
       runStage('research', [{ id: 'F1', requirements: ['R1'], source: 'smoke', finding: 'Node built-ins only' }])
       runStage('plan', { approach: 'Run CLI stages', risks: 'None', artifacts: [], steps: [{ id: 'S1', requirements: ['R1'], principles: ['P1'], findings: ['F1'], method: 'Write all stages and verify' }] })
       runStage('tasks', [{ id: 'T1', requirements: ['R1'], step: 'S1', depends: [], work: 'Execute smoke run' }])
-      runStage('checklist', [{ id: 'C1', requirements: ['R1'], check: 'analyze and verify return 0' }])
+      runStage('checklist', [{ id: 'C1', requirements: ['R1'], check: 'analyze and verify return 0', verify_cmd: 'node --test' }])
       runStage('analyze')
-      runStage('evidence', [{ requirement: 'R1', task: 'T1', check: 'C1', result: 'pass', observation: 'All stages exited 0', source: 'validate-release.mjs' }])
+      runStage('evidence', [{ requirement: 'R1', task: 'T1', check: 'C1', result: 'pass', kind: 'automated', command: 'node --test', observation: 'All stages exited 0', source: 'validate-release.mjs' }])
       runStage('verify')
-      runStage('export')
-      add('Z3', 'Agensi ZIP', 'Clean temp unpack & standalone workflow.mjs end-to-end test', 'pass',
-        'unpacked workflow.mjs ran constitution..export + analyze/verify in isolated temp dir (exit 0)')
+      const hoOut = runStage('handoff', null, ['--lang', 'en'])
+      if (!hoOut.includes('# Grill Spec Handoff') || !hoOut.includes('## Invariants')) {
+        throw new Error('handoff --lang en output missing expected headings')
+      }
+      runStage('export', null, ['--lang', 'en'])
+      add('Z3', 'Agensi ZIP', 'Clean temp unpack & standalone workflow.mjs end-to-end test (incl. invariants & handoff --lang en)', 'pass',
+        'unpacked workflow.mjs ran constitution..export + handoff --lang en in isolated temp dir (exit 0)')
     } catch (err) {
       add('Z3', 'Agensi ZIP', 'Clean temp unpack & standalone workflow.mjs end-to-end test', 'fail', err.message)
     } finally {
