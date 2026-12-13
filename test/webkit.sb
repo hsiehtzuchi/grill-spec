@@ -1,0 +1,7 @@
+(version 1)
+(allow default)
+(deny mach-lookup (global-name-regex #"^com\.apple\.(securityd|SecurityAgent|authd|security\.|LocalAuthentication)"))
+(deny file-read* file-write* (regex #"^/Users/[^/]+/(Library/Keychains|\.t3)(/|$)"))
+(deny process-exec (literal "/usr/bin/open") (literal "/usr/bin/security") (literal "/usr/bin/osascript"))
+(deny network-outbound)
+(if (param "ENDPOINT") (allow network-outbound (remote ip (param "ENDPOINT"))))

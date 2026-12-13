@@ -1,0 +1,8 @@
+(version 1)
+(allow default)
+; Do not bring up GUI apps, Apple Events or macOS Keychain dialogs.
+(deny mach-lookup (global-name-regex #"^com\.apple\.(security|Security|authentication|authd|LocalAuthentication|authkit|windowserver|launchservicesd|lsd|coreservices\.launchservices)"))
+(deny file-read* file-write* (regex #"^/Users/[^/]+/(Library/Keychains|\.t3)(/|$)"))
+(deny process-exec (literal "/usr/bin/open") (literal "/usr/bin/security") (literal "/usr/bin/osascript"))
+(deny network-outbound)
+(allow network-outbound (remote ip "localhost:*"))

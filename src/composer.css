@@ -1,0 +1,70 @@
+.gs-bar {display:flex;flex-wrap:wrap;align-items:center;gap:6px;row-gap:0;min-width:0;margin:4px 0 1px;line-height:1.5;font-size:12px;color:var(--muted-foreground,GrayText)}
+.gs-bar button {font:inherit;cursor:pointer; padding:2px 6px;border-radius:6px;background:var(--secondary,ButtonFace);color:var(--secondary-foreground,ButtonText)}
+.gs-bar button:enabled:hover {text-decoration:underline}
+.gs-bar .gs-rebuild {background:transparent}
+.gs-bar button:disabled {cursor:default;opacity:.55}
+
+.gs-smart {scroll-padding-block:10px min(6rem,16vh);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+  padding:10px 2px;max-height:min(40vh,25rem);overflow:auto;overscroll-behavior:contain;
+  color:var(--foreground,CanvasText);font:13px/1.5 system-ui;overflow-wrap:anywhere}
+.gs-smart[hidden],.gs-smart [hidden]{display:none}
+.gs-smart>*:not(button){grid-column:1/-1}
+.gs-smart label {display:block;min-width:0}
+.gs-smart :is(input:not([type=checkbox]),select,textarea){
+  display:block;width:100%;min-width:0;box-sizing:border-box;resize:vertical;
+  border:1px solid color-mix(in srgb,currentColor 22%,transparent);border-radius:6px;
+  padding:5px 6px;background:var(--background,Canvas);color:inherit;font:inherit}
+.gs-smart :is(button,summary){cursor:pointer}
+.gs-smart :is(button,summary,.gs-original){border-radius:6px;padding:5px 8px;background:var(--secondary,ButtonFace);color:var(--secondary-foreground,ButtonText)}
+.gs-smart :is(.gs-start,.gs-use){background:var(--primary,Highlight);color:var(--primary-foreground,HighlightText)}
+.gs-smart button:disabled {opacity:.55;cursor:default}
+.gs-smart input[type=checkbox]{vertical-align:middle;margin-inline:6px;appearance:auto}
+.gs-original {white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+.gs-item {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-bottom:5px;align-items:center}
+.gs-smart :focus-visible{outline:2px solid var(--primary,Highlight);outline-offset:-2px}
+
+.gs-smart .gs-heading {font-size:13px;font-weight:600}
+.gs-smart .gs-original {margin:0;max-height:9rem;overflow:auto;overscroll-behavior:contain}
+.gs-smart .gs-edit {field-sizing:content;min-height:4em;max-height:12em;line-height:1.6}
+.gs-smart .gs-actions {position:sticky;bottom:0;display:flex;gap:8px;padding:6px 0;
+  background:var(--background,Canvas)}
+.gs-smart .gs-actions button {flex:1}
+
+.gs-connection {display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
+.gs-connected::before {content:"✓";margin-inline-end:5px;color:var(--primary,Highlight)}
+.gs-fingerprint {font:12px/1.5 ui-monospace,monospace;overflow-wrap:anywhere;user-select:text}
+
+/* Keep the model selector next to its action, including in narrow composers. */
+.gs-bar .gs-group {margin-inline-start:auto;display:flex;align-items:stretch;min-width:0;
+  border-radius:7px;background:var(--secondary,ButtonFace);overflow:hidden}
+.gs-group button {white-space:nowrap}
+.gs-group .gs-rebuild {font-weight:600;border-radius:7px 0 0 7px}
+.gs-group .gs-settings {border-inline-start:1px solid color-mix(in srgb,currentColor 20%,transparent);
+  border-radius:0 7px 7px 0;font-variant-numeric:tabular-nums}
+.gs-group .gs-settings[aria-expanded=true],.gs-smart .gs-start {
+  color:var(--primary-foreground,HighlightText);background:var(--primary,Highlight)}
+.gs-options {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:8px}
+.gs-smart .gs-notice {margin:0;font-size:12px;color:var(--muted-foreground,GrayText)}
+.gs-smart .gs-evidence,.gs-smart .gs-details {min-width:0}
+.gs-smart .gs-actions {grid-column:1/-1;flex-wrap:wrap}
+.gs-smart .gs-actions button {white-space:nowrap;min-width:max-content}
+.gs-smart .gs-answer {min-height:4em}
+.gs-smart .gs-item {grid-template-columns:minmax(0,1fr) auto}
+.gs-smart .gs-item .gs-edit {height:auto}
+.gs-smart .gs-hash {overflow-wrap:anywhere}
+.gs-smart .gs-questions,.gs-smart .gs-question {display:grid;gap:8px;min-width:0}
+.gs-smart .gs-question {padding:10px;border-inline-start:3px solid var(--warning,DarkOrange);
+  background:color-mix(in srgb,currentColor 4%,transparent);border-radius:6px}
+.gs-smart .gs-question .gs-adopt {justify-self:start}
+.gs-smart .gs-answer,.gs-smart .gs-revise {margin-top:5px}
+.gs-smart .gs-reason {margin:0;font-size:12px}
+.gs-smart .gs-criterion {margin:3px 0}
+.gs-smart .gs-added .gs-edit {border-style:dashed}
+.gs-smart :is(.gs-checks,.gs-answered) summary {font-weight:500}
+.gs-smart.gs-above {
+  position:absolute;inset-inline:0;bottom:calc(100% + 8px);z-index:10;
+  box-sizing:border-box;max-height:min(40vh,25rem,var(--gs-room));padding:12px;
+  border:1px solid var(--border,GrayText);border-radius:14px;
+  background:var(--popover,var(--background,Canvas));color:var(--popover-foreground,var(--foreground,CanvasText));
+  box-shadow:0 8px 28px rgb(0 0 0 / 14%);pointer-events:auto;
+}
