@@ -1,0 +1,22 @@
+{
+  "name": "grill-spec",
+  "version": "1.0.0",
+  "description": "Rebuilds vague requests into testable task specs with acceptance and edge-case examples, runs dependency-aware Grill Me decision interviews, honors an optional pre-plan research gate, and tracks verification offline.",
+  "author": {
+    "name": "hsiehtzuchi",
+    "url": "https://github.com/hsiehtzuchi"
+  },
+  "homepage": "https://github.com/hsiehtzuchi/grill-spec",
+  "repository": "https://github.com/hsiehtzuchi/grill-spec",
+  "license": "MIT",
+  "keywords": [
+    "spec",
+    "requirements",
+    "grill-me",
+    "interview",
+    "acceptance-criteria",
+    "planning",
+    "verification",
+    "workflow"
+  ]
+}

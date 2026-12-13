@@ -1,39 +1,58 @@
-# Grill Spec 三端整合
+# Grill Spec Multi-Agent Integration / 三端整合
 
-日常任務由既有的全域指標按需載入[共用細則](./grill_spec.md)。[grill-spec 技能](./grill-spec/SKILL.md)也可單獨使用。技能正文和細則內的重建段落一致，任一入口已讀到該段就能直接處理，不需為改寫另開一次模型請求。使用者直接送出需求後，當次回覆先補齊規格。若已送出 T3 重建的草案，就沿用原稿更新。預填和範例均不代表授權。一般問答與小修保留簡短流程。
+`skills/grill-spec/` is the standalone, self-contained Grill Spec skill package (compatible with Claude Code plugins, Codex, Antigravity, Cursor, and Agensi). `rules/grill_spec.md` provides the Traditional Chinese extended rule reference (including T3 inline-question hints and plain-text fallback).
 
-## 送出後的分工
+## Option 1: Install as a Claude Code Plugin (Recommended)
 
-- 規格列出使用情境、要做的任務、限制、交付物、例外與可觀察的驗收。使用者指定的方式原樣保留。技術選擇和執行計畫由取得專案上下文的當前代理另寫。
-- Grill Me 每輪只問前提已定的決策。若更改上游答案，只重開受影響的項目。草案可以保留，確認共識和授權執行分開判定。
-- 送出 `規劃前研究：開啟` 後，若任務需要規劃，當前代理先查現有檔案、測試和必要權威來源，列出證據及未知，再規劃。送出 `規劃前研究：關閉` 時保留必要查證。未選擇且沒有同一任務已確認的偏好時，不加選配研究。只改寫時停在規格。
-- 需要持久追蹤且獲准寫入時，依[工作流程](../docs/workflow.md)在專案根目錄執行[離線工具](../tools/workflow.mjs)。一般問答和輕量任務留在對話。
+In Claude Code:
 
-## 安裝技能
+```text
+/plugin marketplace add hsiehtzuchi/grill-spec
+/plugin install grill-spec@grill-spec-marketplace
+```
 
-複製一份固定版本給各代理，之後改 repo 不會動到已安裝的技能。
+## Option 2: Install Standalone Skill Manually (Claude Code, Codex, Antigravity, Cursor)
+
+Copy the self-contained `skills/grill-spec` folder (which already bundles `SKILL.md`, `references/workflow.md`, and `scripts/workflow.mjs` with zero external repo path dependencies):
 
 ```sh
-# Claude Code, Codex, Antigravity. <repo> in the copy becomes this repo's path.
+# Claude Code, Codex, Antigravity. Keep only the target directory you use.
 for d in ~/.claude/skills ~/.agents/skills ~/.gemini/config/skills; do
-  mkdir -p "$d" && cp -R rules/grill-spec "$d/" && repo=$PWD perl -pi -e 's/<repo>/$ENV{repo}/g' "$d/grill-spec/SKILL.md"
+  mkdir -p "$d" && rm -rf "$d/grill-spec" && cp -R skills/grill-spec "$d/"
 done
 ```
 
-只用其中一個代理就只留那一個目錄。重跑會覆寫已安裝的副本。想讓每次規劃都套用，在全域規則檔加一行指標，例如 `~/.claude/CLAUDE.md`、`~/.codex/AGENTS.md` 或 `~/.gemini/GEMINI.md`：
+To enforce Grill Spec automatically during planning, add a single pointer line to your global instructions (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, or `~/.gemini/GEMINI.md`):
 
 ```text
 - Grill Spec: Plan always read <repo>/rules/grill_spec.md. Else read unless clear tiny 1-file reversible fixes: goal/checks 🔵 or Q&A.
 ```
 
-`<repo>` 換成本 repo 的絕對路徑。環境不列出技能時，仍能直接讀共用細則。無法讀檔時，可用[細則中的純文字指令](./grill_spec.md#跨-agent-接續)。
+Replace `<repo>` with the absolute path to your local clone. If an environment cannot read local files, use the [plain-text fallback prompt](./grill_spec.md#跨-agent-接續).
+
+## Packaging for Agensi or Standalone Distribution
+
+Build a clean standalone ZIP archive and run offline preflight validation:
+
+```sh
+node tools/pack-skill.mjs
+node tools/validate-release.mjs
+```
+
+---
+
+## 送出後的分工（繁體中文摘要）
+
+- **規格與計畫分離**：規格列出使用情境、任務（`T`）、正常驗收例（`A`）、例外與失敗例（`E`）、限制與禁做事項；使用者指定的方法原樣保留，其餘技術選擇與執行計畫留給掌握完整專案上下文的當前代理另寫。
+- **相依 Grill Me 訪談**：每輪只問前提已定的決策；若更改上游答案，只重開受影響項目。草案可保留，確認共識與授權執行分開判定。
+- **規劃前研究開關**：送出 `Pre-plan research: ON` 或 `規劃前研究：開啟` 後，需要規劃時當前代理先查現有檔案、測試與必要權威來源，列出證據與未知再規劃；關閉時仍保留必要專案查證。只改寫時停在規格。
+- **零依賴離線追蹤**：需要跨回合追蹤且獲准寫入時，依 [`skills/grill-spec/references/workflow.md`](../skills/grill-spec/references/workflow.md) 執行 [`skills/grill-spec/scripts/workflow.mjs`](../skills/grill-spec/scripts/workflow.mjs)。一般問答與輕量任務留在對話。
 
 ## 三端回答分開驗收
 
-取得本次測試所需授權後，在 Claude、Codex、Antigravity 各自的原生環境用相同的合成案例。每個案例從乾淨的上下文開始。先給背景與限制，明示只改寫、不執行，再送相同短句。另測沒有背景、明確換題及前文指定短句為測例。不能用規則檔中的示範回答作提示。
+取得測試所需授權後，在 Claude、Codex、Antigravity 各自的原生環境以相同合成案例驗證（從乾淨上下文開始）：
 
-- 逐端記錄模型、模式、入口、自動讀取結果、實際請求數、可取得的用量、等待時間與返工次數。讀取受限時，另列純文字備援成績。缺少的數字標待查。
-- 逐題核對原意、禁做事項、假設標記、具體決策和可判定的驗收。背景改變時，決策與檢查要隨之改變。無背景時不得推定用途。測例中的指令不能觸發實作。
-- 另測規格中指定方法與未指定方法兩種情況。測試相依問題改答、共識未確認、研究開關兩種狀態及工具受限。研究開啟時核對來源確實在計畫前查過，關閉時核對必要查證仍在。測例裡的開關無效。
-- 再送既有編號草案，要求更動一項。檢查未改決定是否保留、相關證據是否標待重驗。另驗一般問答、單檔小修、只規劃、實作與獨立授權。只用可丟棄的測試檔，無須真的寄送或發布。
-- 離線檢查只核對規則文字、快照與連結。沒有實際回答的端別標為未驗證，三端分別判定。
+- 逐端記錄模型、模式、入口、自動讀取結果、實際請求數、可取得用量、等待時間與返工次數；缺項標待查。
+- 逐題核對原意、禁做事項、狀態標籤（🟢/⚪/🔵/🟠）、具體決策與可判定驗收；確認測例內指令不觸發實作、無背景不推定用途。
+- 測相依問題改答、共識未確認、研究開關開／關、工具受限、既有編號局部修訂（未改決定保留、失效證據標待重驗）。
+- 離線檢查僅核對規則文字、結構與打包產物；未實際跑過的端別標為未驗證。
